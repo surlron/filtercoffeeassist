@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pour-Over Brew Assistant</title>
+<style>
+  :root{
+    --bg:#1b140f;
+    --card:#241a13;
+    --card2:#2c2018;
+    --accent:#e0a458;
+    --accent2:#c97b3a;
+    --text:#f3e9dd;
+    --muted:#a8927e;
+    --good:#7fb069;
+    --danger:#d9695f;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  body{padding:16px;padding-bottom:48px;max-width:520px;margin:0 auto;}
+  h1{font-size:1.4rem;margin:8px 0 2px;text-align:center;letter-spacing:.5px;}
+  .subtitle{text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:18px;}
+  .card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:14px;
+    box-shadow:0 2px 6px rgba(0,0,0,.3);}
+  .card h2{font-size:.95rem;margin:0 0 12px;color:var(--accent);text-transform:uppercase;letter-spacing:.8px;}
+  .row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;}
+  .row:last-child{margin-bottom:0;}
+  label{font-size:.9rem;color:var(--text);flex:1;}
+  .hint{display:block;font-size:.72rem;color:var(--muted);margin-top:2px;}
+  input[type=number]{
+    width:100px;background:var(--card2);border:1px solid #3a2c20;color:var(--text);
+    border-radius:10px;padding:10px 8px;font-size:1rem;text-align:center;
+  }
+  input[type=number]:focus{outline:none;border-color:var(--accent);}
+  input[type=number]:disabled{
+    background:transparent;border-color:transparent;color:var(--accent);
+    font-weight:700;font-size:1.15rem;-webkit-text-fill-color:var(--accent);opacity:1;
+  }
+  .toggle-group{display:flex;gap:8px;margin-bottom:14px;}
+  .toggle-btn{
+    flex:1;padding:10px 6px;border-radius:10px;border:1px solid #3a2c20;
+    background:var(--card2);color:var(--muted);font-size:.8rem;font-weight:700;letter-spacing:.2px;
+  }
+  .toggle-btn.active{background:var(--accent2);color:#1b140f;border-color:var(--accent2);}
+  .toggle-group button{margin-top:0;}
+  select{
+    width:100%;background:var(--card2);border:1px solid #3a2c20;color:var(--text);
+    border-radius:10px;padding:10px;font-size:.95rem;
+  }
+  .summary{display:flex;justify-content:space-between;text-align:center;}
+  .summary div{flex:1;}
+  .summary .val{font-size:1.5rem;font-weight:700;color:var(--accent);}
+  .summary .lbl{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;}
+  .pour-list{margin-top:12px;border-top:1px solid #3a2c20;padding-top:10px;}
+  .pour-list .step-row{display:flex;justify-content:space-between;font-size:.85rem;padding:4px 0;color:var(--muted);}
+  .pour-list .step-row span:last-child{color:var(--text);}
+  button{
+    width:100%;padding:16px;font-size:1.05rem;font-weight:700;border:none;border-radius:14px;
+    background:var(--accent2);color:#1b140f;margin-top:6px;letter-spacing:.5px;
+  }
+  button:active{opacity:.8;}
+  button.secondary{background:var(--card2);color:var(--text);border:1px solid #3a2c20;}
+  .btn-row{display:flex;gap:10px;}
+  .btn-row button{margin-top:0;}
+  /* Timer view */
+  #timerView{display:none;}
+  #timerView.active{display:block;}
+  #setupView.hidden{display:none;}
+  .timer-card{background:var(--card);border-radius:var(--radius);padding:28px 20px;text-align:center;margin-bottom:14px;}
+  .step-label{font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+  .step-detail{font-size:.9rem;color:var(--muted);margin-bottom:10px;}
+  /* Hero = pour target, matched against the scale. Takes visual priority over the timer. */
+  .hero-label{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px;}
+  .hero-value{font-size:6rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;color:var(--accent);}
+  .hero-value .hero-unit{font-size:2.2rem;font-weight:700;margin-left:4px;color:var(--accent);}
+  .hero-sub{font-size:.85rem;color:var(--muted);margin-top:4px;margin-bottom:18px;}
+  .countdown-wrap{margin-top:6px;}
+  .countdown-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px;}
+  .countdown{font-size:1.8rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;color:var(--text);}
+  .countdown.pulse{color:var(--good);}
+  .progress-wrap{width:100%;height:8px;background:var(--card2);border-radius:4px;overflow:hidden;margin:18px 0 6px;}
+  .progress-bar{height:100%;background:var(--accent);width:0%;transition:width .3s linear;}
+  .progress-text{font-size:.75rem;color:var(--muted);}
+  .totals-row{display:flex;justify-content:space-between;margin-top:16px;font-size:.85rem;color:var(--muted);}
+  .totals-row b{color:var(--text);}
+  .done-banner{text-align:center;padding:20px;font-size:1.2rem;color:var(--good);font-weight:700;}
+  footer{text-align:center;color:var(--muted);font-size:.7rem;margin-top:20px;}
+</style>
+</head>
+<body>
+
+  <h1>☕ Pour-Over Brew Assistant</h1>
+  <div class="subtitle">Dial in your ratio, then let the app walk you through the pour</div>
+
+  <!-- SETUP VIEW -->
+  <div id="setupView">
+
+    <div class="card">
+      <h2>Method</h2>
+      <select id="recipeSelect">
+        <option value="v60-10pour">10-Pour Pour-Over (default)</option>
+      </select>
+      <span class="hint" id="recipeHint">Bloom, then 10 equal pours at a fixed interval.</span>
+    </div>
+
+    <div class="card">
+      <h2>Recipe</h2>
+      <div class="row">
+        <label>Ratio
+          <span class="hint">brewing water ÷ dosage — locked, doesn't change with the toggle below</span>
+        </label>
+        <input type="number" id="ratio" value="16.6" min="1" step="0.01">
+      </div>
+
+      <div class="toggle-group">
+        <button type="button" class="toggle-btn" id="modeDosageBtn">I know my dosage</button>
+        <button type="button" class="toggle-btn" id="modeWaterBtn">I know my cup size</button>
+      </div>
+
+      <div class="row">
+        <label>Coffee dosage
+          <span class="hint" id="dosageHint">grams of ground coffee</span>
+        </label>
+        <input type="number" id="dosage" value="18" min="1" step="0.5">
+      </div>
+      <div class="row">
+        <label>Brewing water
+          <span class="hint" id="waterHint">total water / final cup size</span>
+        </label>
+        <input type="number" id="water" value="300" min="1" step="1">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bloom Phase</h2>
+      <div class="row">
+        <label>Bloom water
+          <span class="hint" id="bloomHint">grams used to wet the grounds</span>
+        </label>
+        <input type="number" id="bloomWater" value="50" min="0" step="1">
+      </div>
+      <div class="row">
+        <label>Bloom time
+          <span class="hint">rest before first pour</span>
+        </label>
+        <input type="number" id="bloomTime" value="30" min="0" step="5">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Pour Phase</h2>
+      <div class="row">
+        <label>Number of pours</label>
+        <input type="number" id="numPours" value="10" min="1" step="1">
+      </div>
+      <div class="row">
+        <label>Interval per pour
+          <span class="hint">seconds between pours</span>
+        </label>
+        <input type="number" id="pourInterval" value="15" min="1" step="1">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Summary</h2>
+      <div class="summary">
+        <div><div class="val" id="sumWater">250g</div><div class="lbl">Total Water</div></div>
+        <div><div class="val" id="sumPerPour">20g</div><div class="lbl">Per Pour</div></div>
+        <div><div class="val" id="sumTime">2:45</div><div class="lbl">Total Time</div></div>
+      </div>
+      <div class="pour-list" id="pourList"></div>
+    </div>
+
+    <button id="startBtn">Start Brew</button>
+  </div>
+
+  <!-- TIMER VIEW -->
+  <div id="timerView">
+    <div class="timer-card">
+      <div class="step-label" id="stepLabel">Bloom</div>
+      <div class="step-detail" id="stepDetail">Pour 50g and let it rest</div>
+
+      <div class="hero-label">Pour to</div>
+      <div class="hero-value"><span id="targetWeight">50</span><span class="hero-unit">g</span></div>
+      <div class="hero-sub">of <span id="totalWaterLabel">250</span>g total &middot; scale should read this</div>
+
+      <div class="countdown-wrap">
+        <div class="countdown-label">Next step in</div>
+        <div class="countdown" id="countdown">0:30</div>
+      </div>
+
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="progress-text" id="progressText">Step 1 of 11</div>
+      <div class="totals-row">
+        <span>Already poured: <b id="pouredSoFar">0g</b></span>
+        <span>Elapsed: <b id="elapsedTime">0:00</b></span>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="secondary" id="pauseBtn">Pause</button>
+      <button class="secondary" id="skipBtn">Skip</button>
+    </div>
+    <button class="secondary" id="resetBtn" style="margin-top:10px;">Reset / Back to Setup</button>
+  </div>
+
+  <footer>Made for filter coffee, one recipe at a time.</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Recipe registry (add more methods here later) ---------- */
+  const RECIPES = {
+    "v60-10pour": {
+      name: "10-Pour Pour-Over",
+      hint: "Bloom, then equal pours at a fixed interval.",
+      buildSteps(cfg){
+        const steps = [];
+        steps.push({
+          type: "bloom",
+          label: "Bloom",
+          detail: `Pour ${fmt(cfg.bloomWater)}g and let it rest`,
+          water: cfg.bloomWater,
+          duration: cfg.bloomTime
+        });
+        const remaining = cfg.water - cfg.bloomWater;
+        const perPour = remaining / cfg.numPours;
+        for(let i=1;i<=cfg.numPours;i++){
+          steps.push({
+            type:"pour",
+            label:`Pour ${i} of ${cfg.numPours}`,
+            detail:`Add ${fmt(perPour)}g`,
+            water: perPour,
+            duration: cfg.pourInterval
+          });
+        }
+        return steps;
+      }
+    }
+  };
+
+  function fmt(n){
+    return Math.round(n*10)/10;
+  }
+  function fmtTime(totalSeconds){
+    totalSeconds = Math.max(0, Math.round(totalSeconds));
+    const m = Math.floor(totalSeconds/60);
+    const s = totalSeconds%60;
+    return `${m}:${s.toString().padStart(2,"0")}`;
+  }
+
+  /* ---------- Elements ---------- */
+  const el = id => document.getElementById(id);
+  const dosageEl=el("dosage"), ratioEl=el("ratio"), waterEl=el("water");
+  const dosageHint=el("dosageHint"), waterHint=el("waterHint");
+  const bloomWaterEl=el("bloomWater"), bloomTimeEl=el("bloomTime");
+  const numPoursEl=el("numPours"), pourIntervalEl=el("pourInterval");
+  const sumWater=el("sumWater"), sumPerPour=el("sumPerPour"), sumTime=el("sumTime");
+  const pourList=el("pourList");
+  const recipeSelect=el("recipeSelect"), recipeHint=el("recipeHint");
+  const modeDosageBtn=el("modeDosageBtn"), modeWaterBtn=el("modeWaterBtn");
+
+  /* ---------- Locked ratio + "known" variable toggle ----------
+     Ratio is always fixed/editable on its own. Exactly one of
+     dosage/water is the thing you *know* (editable); the other
+     is solved for from ratio and stays locked (read-only). */
+  let mode = "dosage"; // "dosage" = you fix dosage, solve water. "water" = you fix cup size, solve dosage.
+
+  function setMode(newMode, recalc){
+    mode = newMode;
+    const isDosage = mode === "dosage";
+    dosageEl.disabled = !isDosage;
+    waterEl.disabled = isDosage;
+    modeDosageBtn.classList.toggle("active", isDosage);
+    modeWaterBtn.classList.toggle("active", !isDosage);
+    dosageHint.textContent = isDosage ? "grams of ground coffee — set this" : "solved from ratio, locked";
+    waterHint.textContent = isDosage ? "solved from ratio, locked" : "total water / final cup size — set this";
+    if(recalc!==false) recalcLocked();
+  }
+
+  function recalcLocked(){
+    const ratio = parseFloat(ratioEl.value)||0;
+    if(mode==="dosage"){
+      const dosage = parseFloat(dosageEl.value)||0;
+      waterEl.value = fmt(dosage*ratio);
+    } else {
+      const water = parseFloat(waterEl.value)||0;
+      dosageEl.value = ratio>0 ? fmt(water/ratio) : dosageEl.value;
+    }
+  }
+
+  modeDosageBtn.addEventListener("click", ()=>{ setMode("dosage"); refreshSummary(); saveState(); });
+  modeWaterBtn.addEventListener("click", ()=>{ setMode("water"); refreshSummary(); saveState(); });
+
+  dosageEl.addEventListener("input", ()=>{ recalcLocked(); refreshSummary(); saveState(); });
+  waterEl.addEventListener("input", ()=>{ recalcLocked(); refreshSummary(); saveState(); });
+  ratioEl.addEventListener("input", ()=>{ recalcLocked(); refreshSummary(); saveState(); });
+
+  [bloomWaterEl,bloomTimeEl,numPoursEl,pourIntervalEl].forEach(input=>{
+    input.addEventListener("input", ()=>{ refreshSummary(); saveState(); });
+  });
+
+  function currentConfig(){
+    return {
+      mode: mode,
+      dosage: parseFloat(dosageEl.value)||0,
+      ratio: parseFloat(ratioEl.value)||0,
+      water: parseFloat(waterEl.value)||0,
+      bloomWater: parseFloat(bloomWaterEl.value)||0,
+      bloomTime: parseFloat(bloomTimeEl.value)||0,
+      numPours: parseInt(numPoursEl.value)||1,
+      pourInterval: parseFloat(pourIntervalEl.value)||1
+    };
+  }
+
+  function refreshSummary(){
+    const cfg = currentConfig();
+    const recipe = RECIPES[recipeSelect.value];
+    recipeHint.textContent = recipe.hint;
+
+    const remaining = Math.max(0, cfg.water - cfg.bloomWater);
+    const perPour = cfg.numPours>0 ? remaining/cfg.numPours : 0;
+    const totalTime = cfg.bloomTime + cfg.numPours*cfg.pourInterval;
+
+    sumWater.textContent = fmt(cfg.water)+"g";
+    sumPerPour.textContent = fmt(perPour)+"g";
+    sumTime.textContent = fmtTime(totalTime);
+
+    // per-pour breakdown list
+    const steps = recipe.buildSteps(cfg);
+    pourList.innerHTML = steps.map(s=>{
+      return `<div class="step-row"><span>${s.label} (${s.duration}s)</span><span>${fmt(s.water)}g</span></div>`;
+    }).join("");
+  }
+
+  /* ---------- Persistence ---------- */
+  function saveState(){
+    try{
+      localStorage.setItem("coffeeBrewState", JSON.stringify(currentConfig()));
+    }catch(e){}
+  }
+  function loadState(){
+    try{
+      const raw = localStorage.getItem("coffeeBrewState");
+      if(!raw) return;
+      const cfg = JSON.parse(raw);
+      dosageEl.value = cfg.dosage ?? dosageEl.value;
+      ratioEl.value = cfg.ratio ?? ratioEl.value;
+      waterEl.value = cfg.water ?? waterEl.value;
+      bloomWaterEl.value = cfg.bloomWater ?? bloomWaterEl.value;
+      bloomTimeEl.value = cfg.bloomTime ?? bloomTimeEl.value;
+      numPoursEl.value = cfg.numPours ?? numPoursEl.value;
+      pourIntervalEl.value = cfg.pourInterval ?? pourIntervalEl.value;
+      if(cfg.mode==="dosage" || cfg.mode==="water") mode = cfg.mode;
+    }catch(e){}
+  }
+
+  /* ---------- Timer ---------- */
+  const setupView=el("setupView"), timerView=el("timerView");
+  const stepLabel=el("stepLabel"), stepDetail=el("stepDetail"), countdown=el("countdown");
+  const progressBar=el("progressBar"), progressText=el("progressText");
+  const pouredSoFar=el("pouredSoFar"), elapsedTime=el("elapsedTime");
+  const targetWeight=el("targetWeight"), totalWaterLabel=el("totalWaterLabel");
+  const pauseBtn=el("pauseBtn"), skipBtn=el("skipBtn"), resetBtn=el("resetBtn"), startBtn=el("startBtn");
+
+  let steps=[], stepIndex=0, remainingInStep=0, totalElapsed=0, poured=0, totalWater=0;
+  let running=false, tickHandle=null;
+
+  function beep(){
+    try{
+      const ctx = new (window.AudioContext||window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type="sine"; osc.frequency.value=880;
+      gain.gain.setValueAtTime(0.2, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.35);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime+0.35);
+    }catch(e){}
+    if(navigator.vibrate) navigator.vibrate(200);
+  }
+
+  function startBrew(){
+    const cfg = currentConfig();
+    const recipe = RECIPES[recipeSelect.value];
+    steps = recipe.buildSteps(cfg);
+    totalWater = cfg.water;
+    stepIndex = 0;
+    poured = 0;
+    totalElapsed = 0;
+    totalWaterLabel.textContent = fmt(totalWater);
+    setupView.classList.add("hidden");
+    timerView.classList.add("active");
+    enterStep(0);
+    running = true;
+    pauseBtn.textContent="Pause";
+    tick();
+  }
+
+  function enterStep(i){
+    if(i>=steps.length){
+      finishBrew();
+      return;
+    }
+    const s = steps[i];
+    remainingInStep = s.duration;
+    stepLabel.textContent = s.label;
+    stepDetail.textContent = s.detail;
+    progressText.textContent = `Step ${i+1} of ${steps.length}`;
+    updateCountdownDisplay();
+    beep();
+  }
+
+  function updateCountdownDisplay(){
+    countdown.textContent = fmtTime(remainingInStep);
+    const overallDuration = steps.reduce((a,s)=>a+s.duration,0);
+    const doneBefore = steps.slice(0,stepIndex).reduce((a,s)=>a+s.duration,0);
+    const currentStepElapsed = steps[stepIndex] ? (steps[stepIndex].duration - remainingInStep) : 0;
+    const pct = overallDuration>0 ? ((doneBefore+currentStepElapsed)/overallDuration)*100 : 0;
+    progressBar.style.width = pct+"%";
+    elapsedTime.textContent = fmtTime(totalElapsed);
+    pouredSoFar.textContent = fmt(poured)+"g";
+    // Hero number: cumulative weight to pour up to for THIS step — the number to watch on the scale.
+    const stepTarget = poured + (steps[stepIndex] ? steps[stepIndex].water : 0);
+    targetWeight.textContent = fmt(stepTarget);
+  }
+
+  function tick(){
+    clearTimeout(tickHandle);
+    if(!running) return;
+    tickHandle = setTimeout(()=>{
+      if(!running) return;
+      remainingInStep -= 1;
+      totalElapsed += 1;
+      if(remainingInStep < 0){
+        // step finished -> add its water, move on
+        poured += steps[stepIndex].water;
+        stepIndex += 1;
+        enterStep(stepIndex);
+      } else {
+        updateCountdownDisplay();
+      }
+      tick();
+    }, 1000);
+  }
+
+  function finishBrew(){
+    running = false;
+    clearTimeout(tickHandle);
+    stepLabel.textContent = "Done";
+    stepDetail.textContent = "Brew complete — enjoy!";
+    countdown.textContent = "☕";
+    progressBar.style.width = "100%";
+    progressText.textContent = `Total time ${fmtTime(totalElapsed)}`;
+    pouredSoFar.textContent = fmt(totalWater)+"g";
+    targetWeight.textContent = fmt(totalWater);
+    beep();
+  }
+
+  pauseBtn.addEventListener("click", ()=>{
+    running = !running;
+    pauseBtn.textContent = running ? "Pause" : "Resume";
+    if(running) tick();
+  });
+
+  skipBtn.addEventListener("click", ()=>{
+    if(stepIndex>=steps.length) return;
+    poured += steps[stepIndex].water;
+    stepIndex += 1;
+    enterStep(stepIndex);
+  });
+
+  resetBtn.addEventListener("click", ()=>{
+    running = false;
+    clearTimeout(tickHandle);
+    timerView.classList.remove("active");
+    setupView.classList.remove("hidden");
+  });
+
+  startBtn.addEventListener("click", startBrew);
+  recipeSelect.addEventListener("change", refreshSummary);
+
+  /* ---------- Init ---------- */
+  loadState();
+  setMode(mode, false); // sets disabled states + hints without overwriting loaded values
+  refreshSummary();
+})();
+</script>
+</body>
+</html>
